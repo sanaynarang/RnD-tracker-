@@ -277,7 +277,7 @@
     border:1px solid var(--amber-border);border-radius:8px;padding:10px 12px;white-space:pre-wrap;
   }
 </style>
-<script src="https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
@@ -523,6 +523,12 @@ function parseWorkbook(buf){
 
 // ---------- Microsoft sign-in + Graph ----------
 const SCOPES = ["Files.Read.All"];
+if(typeof msal === "undefined" || typeof XLSX === "undefined"){
+  const eb = document.getElementById("errBox");
+  eb.textContent = "A required library (" + (typeof msal === "undefined" ? "Microsoft sign-in" : "Excel reader") + ") failed to load. Check your connection or any content blocker, then reload.";
+  eb.hidden = false;
+  throw new Error("library missing");
+}
 const msalApp = new msal.PublicClientApplication({
   auth: {
     clientId: CONFIG.CLIENT_ID,
