@@ -374,6 +374,11 @@ const CONFIG = {
   // Share link to the workbook (the 1drv.ms link from OneDrive > Share > Copy link)
   SHARE_URL: "https://1drv.ms/x/c/bd415fe15abcadf7/IQATULs5P8grTKPZptpvqcAbAU5gZBpGdncGNWv0o5SroSc?e=DeuPGj",
 
+  // The workbook's fixed location (works for anyone the file is shared with,
+  // whichever share link they were sent). SHARE_URL is only a fallback.
+  DRIVE_ID: "bd415fe15abcadf7",
+  ITEM_ID: "BD415FE15ABCADF7!s39bb5013c83f4c2ba3d9a6da6fa9c01b",
+
   // Tab to read. Matched case-insensitively; partial match is fine.
   SHEET_NAME: "Investigations",
 
@@ -560,8 +565,14 @@ async function getToken(){
 }
 
 async function fetchWorkbook(token){
-  const url = 'https://graph.microsoft.com/v1.0/shares/'+shareId(CONFIG.SHARE_URL)+'/driveItem/content';
-  const res = await fetch(url, {headers:{Authorization:'Bearer '+token}, cache:'no-store'});
+  const h = {headers:{Authorization:'Bearer '+token}, cache:'no-store'};
+  let res;
+  if(CONFIG.DRIVE_ID && CONFIG.ITEM_ID){
+    res = await fetch('https://graph.microsoft.com/v1.0/drives/'+CONFIG.DRIVE_ID+'/items/'+encodeURIComponent(CONFIG.ITEM_ID)+'/content', h);
+  }
+  if(!res || !res.ok){
+    res = await fetch('https://graph.microsoft.com/v1.0/shares/'+shareId(CONFIG.SHARE_URL)+'/driveItem/content', h);
+  }
   if(!res.ok){
     let msg = res.status+' '+res.statusText;
     try{ const j = await res.json(); if(j.error) msg += ' — '+j.error.message; }catch(e){}
