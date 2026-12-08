@@ -542,6 +542,13 @@ const msalApp = new msal.PublicClientApplication({
   },
   cache: { cacheLocation: "localStorage" }
 });
+// Send sign-in redirects with location.replace so the browser Back button
+// never lands on (and bounces off) Microsoft's login page.
+class ReplaceNavigationClient extends msal.NavigationClient {
+  navigateExternal(url){ window.location.replace(url); return Promise.resolve(true); }
+  navigateInternal(url){ window.location.replace(url); return Promise.resolve(true); }
+}
+msalApp.setNavigationClient(new ReplaceNavigationClient());
 
 function shareId(url){
   const b64 = btoa(unescape(encodeURIComponent(url)));
@@ -619,6 +626,7 @@ async function load(){
 }
 
 function showSignedIn(account){
+  $('signinPanel').hidden = true;
   $('liveUser').textContent = account.username || '';
   $('refreshBtn').hidden = false;
   $('signOutBtn').hidden = false;
@@ -645,7 +653,7 @@ function buildChart(containerId, dim, kind){
       '<span class="bar-head"><span class="bar-name">'+esc(v)+'</span>'+
         '<span class="bar-val">'+n+'</span><span class="bar-caret" aria-hidden="true">&rsaquo;</span></span>'+
       '<span class="bar-track"><span class="bar-fill" style="width:'+(n/dim.max*100).toFixed(1)+'%"></span></span>';
-    btn.addEventListener('click', ()=>{ location.hash = '#/'+kind+'/'+encodeURIComponent(v); });
+    btn.addEventListener('click', ()=>{ hideTip(); location.hash = '#/'+kind+'/'+encodeURIComponent(v); });
     const pct = Math.round(n/RECORDS.length*100);
     btn.addEventListener('mousemove', e=> showTip(e, n+(n===1?' case':' cases')+'  ·  '+pct+'% of open  ·  open →'));
     btn.addEventListener('mouseleave', hideTip);
@@ -770,6 +778,14 @@ function route(quiet){
   showHome(quiet);
 }
 window.addEventListener('hashchange', ()=>route(false));
+['backLink','brand'].forEach(id=>{
+  $(id).addEventListener('click', e=>{
+    e.preventDefault();
+    hideTip();
+    if(location.hash && location.hash !== '#/' && location.hash !== '#') location.hash = '#/';
+    else route(false);
+  });
+});
 
 // ---------- tooltip ----------
 const tip = $('tip');
